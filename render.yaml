@@ -1,0 +1,11 @@
+# Configuración para publicar el servidor de salas gratis en Render.
+# En render.com: New > Blueprint > elige este repositorio.
+services:
+  - type: web
+    name: deportesmovil-salas
+    runtime: node
+    plan: free
+    rootDir: server
+    buildCommand: npm install
+    startCommand: node servidor.js
+    healthCheckPath: /

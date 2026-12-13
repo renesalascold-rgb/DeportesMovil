@@ -1,14 +1,13 @@
-# Compila el APK de Android en cada push a main y lo publica en
-# Releases -> "Última versión". Desde el celular solo descargas e instalas.
-name: Compilar APK
+# En cada push a main:
+#  1. Prueba el servidor y el juego (incluida una partida de extremo a extremo).
+#  2. Compila el APK de Android y lo publica en Releases -> "Última versión".
+#  3. Exporta la versión web (la pantalla grande) y la publica en GitHub Pages.
+name: Compilar APK y web
 
 on:
   push:
     branches: [main]
   workflow_dispatch:
-
-permissions:
-  contents: write
 
 env:
   GODOT_VERSION: "4.8"
@@ -16,6 +15,8 @@ env:
 jobs:
   apk:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
@@ -24,6 +25,10 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
       - name: Cache de Godot y plantillas
         id: cache
         uses: actions/cache@v4
@@ -31,9 +36,9 @@ jobs:
           path: |
             ~/godot
             ~/.local/share/godot/export_templates
-          key: godot-${{ env.GODOT_VERSION }}-android
+          key: godot-${{ env.GODOT_VERSION }}-android-web
 
-      - name: Descargar Godot y plantillas de Android
+      - name: Descargar Godot y plantillas
         if: steps.cache.outputs.cache-hit != 'true'
         run: |
           BASE=https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable
@@ -44,7 +49,7 @@ jobs:
           unzip -q Godot_*.zip && rm Godot_*.zip
           mv Godot_v*_linux.x86_64 godot
           wget -q "$BASE/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
-          unzip -q -j Godot_*_export_templates.tpz 'templates/android_*' 'templates/version.txt' -d "$TPL"
+          unzip -q -j Godot_*_export_templates.tpz 'templates/android_*' 'templates/web_nothreads_*' 'templates/version.txt' -d "$TPL"
           rm Godot_*_export_templates.tpz
 
       - name: Preparar Android SDK
@@ -56,13 +61,23 @@ jobs:
           printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/android_sdk_path = "%s"\nexport/android/java_sdk_path = "%s"\n' \
             "$ANDROID_HOME" "$JAVA_HOME" > ~/.config/godot/editor_settings-${GODOT_VERSION}.tres
 
+      - name: Probar el servidor de salas
+        run: |
+          cd server
+          npm ci
+          node prueba.js
+
       - name: Importar proyecto
         run: ~/godot/godot --headless --path . --import
 
-      - name: Pruebas
+      - name: Pruebas del juego
         run: |
+          (cd server && PORT=8080 node servidor.js > /tmp/servidor.log 2>&1 &)
+          sleep 1
           ~/godot/godot --headless --path . --script res://tests/prueba_detector.gd
           ~/godot/godot --headless --path . --script res://tests/prueba_tenis.gd
+          ~/godot/godot --headless --path . --script res://tests/prueba_red.gd -- --servidor=ws://localhost:8080
+          ~/godot/godot --headless --path . --script res://tests/prueba_extremo.gd -- --servidor=ws://localhost:8080
 
       - name: Exportar APK
         env:
@@ -75,12 +90,22 @@ jobs:
           ~/godot/godot --headless --path . --export-debug "Android" build/DeportesMovil.apk
           test -f build/DeportesMovil.apk
 
+      - name: Exportar web
+        run: |
+          mkdir -p build/web
+          ~/godot/godot --headless --path . --export-release "Web" build/web/index.html
+          test -f build/web/index.wasm
+
       - uses: actions/upload-artifact@v4
         with:
           name: DeportesMovil-apk
           path: build/DeportesMovil.apk
 
-      - name: Publicar en Releases
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/web
+
+      - name: Publicar APK en Releases
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -89,3 +114,18 @@ jobs:
             --target "${{ github.sha }}" \
             --title "Última versión (build ${{ github.run_number }})" \
             --notes "APK compilado automáticamente. Descárgalo desde el celular e instálalo encima de la versión anterior."
+
+  # Publica la pantalla grande en https://<usuario>.github.io/DeportesMovil/
+  # (requiere activar una vez: Settings > Pages > Source: GitHub Actions).
+  web:
+    needs: apk
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

@@ -117,7 +117,7 @@ func _on_swing(s: Dictionary) -> void:
 		efecto = "cortado"
 	elif inclinacion < -20.0:
 		efecto = "liftado"
-	lbl_golpe.text = "%s  |  potencia %d%%  |  pico %.1f rad/s\nInclinación %+d° → %s (experimental)" % [
+	lbl_golpe.text = "%s  |  potencia %d%%  |  pico %.1f rad/s\nInclinación %+d°, efecto: %s (experimental)" % [
 		s.side.to_upper(), roundi(s.power * 100.0), s.peak, roundi(inclinacion), efecto]
 	if _practica:
 		_evaluar_golpe(s)
@@ -217,7 +217,7 @@ func _evaluar_golpe(s: Dictionary) -> void:
 			direccion = "cruzado (temprano)"
 		elif d > 0.05:
 			direccion = "paralelo (tarde)"
-		lbl_instruccion.text = "¡GOLPE! %+d ms → iría %s" % [ms, direccion]
+		lbl_instruccion.text = "¡GOLPE! %+d ms, iría %s" % [ms, direccion]
 	else:
 		sonidos.tocar("fallo")
 		lbl_instruccion.text = ("Muy temprano" if d < 0.0 else "Muy tarde") + " (%+d ms)" % ms

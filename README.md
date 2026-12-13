@@ -4,16 +4,31 @@ Juego de deportes para Android en el que **tu celular es la raqueta o el bat**: 
 
 Hecho con **Godot 4.8** (GDScript). Gratis y sin anuncios.
 
-## Estado: Fase 1, tenis contra la computadora
+## Modos de juego
+
+### Pantalla + celular (como el Wii) ← modo principal
+- **La pantalla** (PC, proyector o tele) abre la página web del juego, muestra un **código de sala** y ahí se ve el partido.
+- **El celular es la raqueta:** en la app toca **Jugar con pantalla**, escribe el código y haz swing. No hace falta mirarlo.
+- El celular **vibra** para avisarte cuándo pegar (*tic… TOC*) y cuando le das.
+- **1 celular** = tú contra la CPU. **2 celulares** = Jugador 1 contra Jugador 2.
+- Antes de cada partido hay un **calentamiento** de 4 golpes que mide el retraso de tu celular y de la pantalla, y lo compensa.
+- Dificultad **Fácil, Normal o Difícil.** En Fácil la pelota va más lenta y la ventana para pegar es de ±300 ms.
+
+### Tenis en el celular (solo)
+El mismo juego, todo en el celular, contra la CPU. También tiene los tres niveles de dificultad.
 
 ### Cómo se juega
 - Tu personaje **corre solo** hacia la pelota. Tú solo decides **cuándo** y **qué tan fuerte** pegas.
-- **Sacar:** suena *tic, tic, TOC*; haz el swing en el TOC.
-- **Devolver:** suena el bote y luego *tic… TOC*, que marca el momento de pegar (se apaga con el botón "Tic-TOC").
 - **Temprano = cruzado, tarde = paralelo.** Pegar a tiempo la manda al centro.
 - **Más fuerte = más rápida y profunda,** pero con más riesgo de que salga.
-- Cuenta como golpe si le das a ±150 ms. Gana quien llega primero a 3 juegos (con iguales y ventaja).
-- La CPU corre más lento que tú: los tiros con ángulo y fuerza le ganan.
+- Gana quien llega primero a 3 juegos (con iguales y ventaja).
+
+## Puesta en marcha (una sola vez)
+
+1. **Servidor de salas (gratis, en Render):** entra a [render.com](https://render.com) con tu cuenta de GitHub → **New → Blueprint** → elige este repositorio → **Apply**. Usa el archivo `render.yaml`.
+2. **Página de la pantalla (gratis, en GitHub Pages):** en este repositorio, **Settings → Pages → Source: GitHub Actions**. La página queda en `https://renesalascold-rgb.github.io/DeportesMovil/`.
+
+El plan gratuito de Render apaga el servidor tras 15 minutos sin uso; la primera conexión del día tarda alrededor de un minuto.
 
 ### Laboratorio de swing (fase 0)
 
@@ -52,10 +67,19 @@ Hecho con **Godot 4.8** (GDScript). Gratis y sin anuncios.
 | `scripts/tenis/partido_tenis.gd` | Reglas del tenis: saque, peloteo, CPU y marcador |
 | `scripts/tenis/tenis.gd` | Cancha 3D, sensores y pantalla del partido |
 | `scripts/ui.gd` | Estilo común de la interfaz |
+| `scripts/tenis/cancha_tenis.gd` | Cancha 3D reutilizable (celular y pantalla) |
+| `scripts/red/red.gd` | Conexión al servidor y reloj sincronizado |
+| `scripts/red/pantalla.gd` | Pantalla anfitriona: sala, calentamiento y partido |
+| `scripts/red/control.gd` | Celular como raqueta: código, swing y vibraciones |
+| `server/servidor.js` | Servidor de salas (Node.js) |
+| `render.yaml` | Configuración para publicar el servidor en Render |
 | `scripts/grafica_swing.gd` | Gráfica en vivo de los sensores |
 | `scripts/sonidos.gd` | Sonidos generados por código |
 | `tests/prueba_detector.gd` | Pruebas del detector con swings simulados |
-| `tests/prueba_tenis.gd` | Pruebas de la física y de partidos completos simulados |
+| `tests/prueba_tenis.gd` | Pruebas de la física, de partidos simulados y de la dificultad |
+| `tests/prueba_red.gd` | Prueba de red: pantalla y celular por el servidor |
+| `tests/prueba_extremo.gd` | Partida completa: pantalla real + celular simulado |
+| `server/prueba.js` | Pruebas del servidor de salas |
 | `.github/workflows/android.yml` | Compila el APK en GitHub |
 
 ## Desarrollar en una PC (opcional)
@@ -68,15 +92,22 @@ godot --headless --path . --script res://tests/prueba_detector.gd
 godot --headless --path . --script res://tests/prueba_tenis.gd
 ```
 
-Para ver un partido automático en la PC: `godot --path . res://scenes/tenis.tscn -- --demo`
+Pruebas de red (con el servidor corriendo: `cd server && npm install && node servidor.js`):
+
+```
+godot --headless --path . --script res://tests/prueba_red.gd -- --servidor=ws://localhost:8080
+godot --headless --path . --script res://tests/prueba_extremo.gd -- --servidor=ws://localhost:8080
+```
+
+Para probar la pantalla con un servidor local: `godot --path . res://scenes/pantalla.tscn -- --servidor=ws://localhost:8080` (o en la web: `index.html?servidor=ws://localhost:8080`).
 
 La llave `android/debug.keystore` es solo de pruebas (contraseña `android`). Está en el repositorio para que cada APK nuevo se instale encima del anterior. Para publicar en Google Play habrá que usar una llave privada distinta.
 
 ## Roadmap
 
 0. Laboratorio de sensores ✔
-1. Tenis contra la computadora (local) ← **estamos aquí**
-2. Tenis 1 vs 1 en línea: servidor Node.js en Render y salas con código
-3. Pulido: reconexión, partida rápida, segunda pantalla opcional
+1. Tenis contra la computadora (local) ✔
+2. Pantalla + celulares como raqueta, salas con código, 1 o 2 jugadores ← **estamos aquí**
+3. En línea entre casas, partida rápida y modo táctil
 4. Bolos y golf (por turnos)
 5. Béisbol y tenis de dobles
