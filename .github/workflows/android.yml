@@ -1,0 +1,89 @@
+# Compila el APK de Android en cada push a main y lo publica en
+# Releases -> "Última versión". Desde el celular solo descargas e instalas.
+name: Compilar APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  GODOT_VERSION: "4.8"
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Cache de Godot y plantillas
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/godot
+            ~/.local/share/godot/export_templates
+          key: godot-${{ env.GODOT_VERSION }}-android
+
+      - name: Descargar Godot y plantillas de Android
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          BASE=https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable
+          TPL=~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
+          mkdir -p ~/godot "$TPL"
+          cd ~/godot
+          wget -q "$BASE/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -q Godot_*.zip && rm Godot_*.zip
+          mv Godot_v*_linux.x86_64 godot
+          wget -q "$BASE/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          unzip -q -j Godot_*_export_templates.tpz 'templates/android_*' 'templates/version.txt' -d "$TPL"
+          rm Godot_*_export_templates.tpz
+
+      - name: Preparar Android SDK
+        run: |
+          SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKM" --licenses > /dev/null || true
+          "$SDKM" "build-tools;36.1.0" "platforms;android-36" > /dev/null
+          mkdir -p ~/.config/godot
+          printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/android_sdk_path = "%s"\nexport/android/java_sdk_path = "%s"\n' \
+            "$ANDROID_HOME" "$JAVA_HOME" > ~/.config/godot/editor_settings-${GODOT_VERSION}.tres
+
+      - name: Importar proyecto
+        run: ~/godot/godot --headless --path . --import
+
+      - name: Pruebas del detector de swing
+        run: ~/godot/godot --headless --path . --script res://tests/prueba_detector.gd
+
+      - name: Exportar APK
+        env:
+          GODOT_ANDROID_KEYSTORE_DEBUG_PATH: ${{ github.workspace }}/android/debug.keystore
+          GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
+          GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
+        run: |
+          sed -i "s/^version\/code=.*/version\/code=${{ github.run_number }}/" export_presets.cfg
+          mkdir -p build
+          ~/godot/godot --headless --path . --export-debug "Android" build/DeportesMovil.apk
+          test -f build/DeportesMovil.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DeportesMovil-apk
+          path: build/DeportesMovil.apk
+
+      - name: Publicar en Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete ultima --yes --cleanup-tag || true
+          gh release create ultima build/DeportesMovil.apk \
+            --target "${{ github.sha }}" \
+            --title "Última versión (build ${{ github.run_number }})" \
+            --notes "APK compilado automáticamente. Descárgalo desde el celular e instálalo."
