@@ -303,7 +303,17 @@ func _construir_ui() -> void:
 	btn_desfase = _boton("Usar desfase medido como compensación", _on_usar_desfase)
 	btn_desfase.visible = false
 	caja.add_child(btn_desfase)
+	caja.add_child(_boton("Volver al menú", _al_menu))
 	caja.add_child(_etiqueta("Usa correa de muñeca o sujeta firme el celular.", 20))
+
+
+func _al_menu() -> void:
+	get_tree().change_scene_to_file("res://scenes/menu.tscn")
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		_al_menu()
 
 
 func _etiqueta(texto: String, tam: int) -> Label:

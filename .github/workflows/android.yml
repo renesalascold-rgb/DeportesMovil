@@ -59,8 +59,10 @@ jobs:
       - name: Importar proyecto
         run: ~/godot/godot --headless --path . --import
 
-      - name: Pruebas del detector de swing
-        run: ~/godot/godot --headless --path . --script res://tests/prueba_detector.gd
+      - name: Pruebas
+        run: |
+          ~/godot/godot --headless --path . --script res://tests/prueba_detector.gd
+          ~/godot/godot --headless --path . --script res://tests/prueba_tenis.gd
 
       - name: Exportar APK
         env:
@@ -86,4 +88,4 @@ jobs:
           gh release create ultima build/DeportesMovil.apk \
             --target "${{ github.sha }}" \
             --title "Última versión (build ${{ github.run_number }})" \
-            --notes "APK compilado automáticamente. Descárgalo desde el celular e instálalo."
+            --notes "APK compilado automáticamente. Descárgalo desde el celular e instálalo encima de la versión anterior."

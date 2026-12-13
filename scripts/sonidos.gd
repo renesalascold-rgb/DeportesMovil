@@ -12,7 +12,10 @@ func _ready() -> void:
 	_tonos["toc"] = _tono(1320.0, 0.12, 0.6)
 	_tonos["golpe"] = _tono(220.0, 0.15, 0.8, true)
 	_tonos["fallo"] = _tono(140.0, 0.25, 0.4)
-	for i in 4:
+	_tonos["golpe_rival"] = _tono(260.0, 0.12, 0.5, true)
+	_tonos["bote"] = _tono(180.0, 0.06, 0.5, true)
+	_tonos["punto"] = _tono(990.0, 0.25, 0.4)
+	for i in 6:
 		var p := AudioStreamPlayer.new()
 		add_child(p)
 		_reproductores.append(p)

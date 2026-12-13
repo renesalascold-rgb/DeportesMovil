@@ -4,9 +4,18 @@ Juego de deportes para Android en el que **tu celular es la raqueta o el bat**: 
 
 Hecho con **Godot 4.8** (GDScript). Gratis y sin anuncios.
 
-## Estado: Fase 0, laboratorio de swing
+## Estado: Fase 1, tenis contra la computadora
 
-Antes de hacer el juego hay que comprobar que el celular detecte bien los golpes. Esta versión trae:
+### Cómo se juega
+- Tu personaje **corre solo** hacia la pelota. Tú solo decides **cuándo** y **qué tan fuerte** pegas.
+- **Sacar:** suena *tic, tic, TOC*; haz el swing en el TOC.
+- **Devolver:** suena el bote y luego *tic… TOC*, que marca el momento de pegar (se apaga con el botón "Tic-TOC").
+- **Temprano = cruzado, tarde = paralelo.** Pegar a tiempo la manda al centro.
+- **Más fuerte = más rápida y profunda,** pero con más riesgo de que salga.
+- Cuenta como golpe si le das a ±150 ms. Gana quien llega primero a 3 juegos (con iguales y ventaja).
+- La CPU corre más lento que tú: los tiros con ángulo y fuerza le ganan.
+
+### Laboratorio de swing (fase 0)
 
 - **Gráfica en vivo** del giro (amarillo) y la aceleración (azul). Las barras verdes marcan cada swing detectado.
 - **Calibrar:** 3 s quieto, 3 swings suaves y 3 fuertes. Ajusta los umbrales a tu celular y aprende cómo lo agarras.
@@ -37,10 +46,16 @@ Antes de hacer el juego hay que comprobar que el celular detecte bien los golpes
 | `scripts/swing_detector.gd` | Detecta golpes: momento, potencia, derecha/revés |
 | `scripts/asistente_calibracion.gd` | Guía de calibración paso a paso |
 | `scripts/calibracion.gd` | Guarda y carga la calibración en el celular |
-| `scripts/main.gd` | Pantalla del laboratorio y práctica de ritmo |
+| `scripts/menu.gd` | Menú principal |
+| `scripts/laboratorio.gd` | Pantalla del laboratorio y práctica de ritmo |
+| `scripts/tenis/tiro.gd` | Trayectoria de la pelota con fórmulas (igual en todos los celulares) |
+| `scripts/tenis/partido_tenis.gd` | Reglas del tenis: saque, peloteo, CPU y marcador |
+| `scripts/tenis/tenis.gd` | Cancha 3D, sensores y pantalla del partido |
+| `scripts/ui.gd` | Estilo común de la interfaz |
 | `scripts/grafica_swing.gd` | Gráfica en vivo de los sensores |
 | `scripts/sonidos.gd` | Sonidos generados por código |
-| `tests/prueba_detector.gd` | Pruebas automáticas con swings simulados |
+| `tests/prueba_detector.gd` | Pruebas del detector con swings simulados |
+| `tests/prueba_tenis.gd` | Pruebas de la física y de partidos completos simulados |
 | `.github/workflows/android.yml` | Compila el APK en GitHub |
 
 ## Desarrollar en una PC (opcional)
@@ -50,14 +65,17 @@ Instala [Godot 4.8](https://godotengine.org/download), abre `project.godot` y ed
 ```
 godot --headless --path . --import
 godot --headless --path . --script res://tests/prueba_detector.gd
+godot --headless --path . --script res://tests/prueba_tenis.gd
 ```
+
+Para ver un partido automático en la PC: `godot --path . res://scenes/tenis.tscn -- --demo`
 
 La llave `android/debug.keystore` es solo de pruebas (contraseña `android`). Está en el repositorio para que cada APK nuevo se instale encima del anterior. Para publicar en Google Play habrá que usar una llave privada distinta.
 
 ## Roadmap
 
-0. Laboratorio de sensores ← **estamos aquí**
-1. Tenis contra la computadora (local)
+0. Laboratorio de sensores ✔
+1. Tenis contra la computadora (local) ← **estamos aquí**
 2. Tenis 1 vs 1 en línea: servidor Node.js en Render y salas con código
 3. Pulido: reconexión, partida rápida, segunda pantalla opcional
 4. Bolos y golf (por turnos)
