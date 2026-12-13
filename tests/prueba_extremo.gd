@@ -52,6 +52,7 @@ func _correr() -> void:
 	cel.enviar({"t": "al_host", "m": {"t": "empezar"}})
 
 	# Simula a la persona: hace swing en cada vibración fuerte, con 60 ms de retraso humano.
+	# En el partido deja pasar una de cada 4 pelotas para que haya puntos.
 	var hechos := {}
 	fin = Red.ahora() + 45.0
 	var conectado_senal := false
@@ -63,6 +64,8 @@ func _correr() -> void:
 		for p in _pulsos_fuertes:
 			if t >= p + 0.06 and not hechos.has(p):
 				hechos[p] = true
+				if pantalla.fase == 3 and hechos.size() % 4 == 0:
+					continue
 				cel.enviar({"t": "al_host", "m": {"t": "swing", "time": cel.a_servidor(p + 0.06), "power": 0.5, "side": "derecha"}})
 		await process_frame
 
